@@ -102,16 +102,20 @@
     .week-body {
       display: grid; grid-template-columns: 68px repeat(7, minmax(110px, 1fr)); position: relative;
     }
-    .time-col { border-right: 1px solid var(--border); background: #f8fafc; }
+    .time-col { position: relative; border-right: 1px solid var(--border); background: #f8fafc; }
     .time-cell {
-      height: 36px; border-bottom: 1px solid #f1f5f9; padding: 0 8px;
+      position: relative; height: 36px; border-bottom: 1px solid #f1f5f9; padding: 0 8px;
       display: flex; justify-content: flex-end; align-items: flex-start;
     }
-    .time-cell.hour { border-bottom-color: var(--border); }
+    .time-cell.hour-end { border-bottom-color: #cbd5e1; }
     .time-label {
+      position: absolute; right: 6px;
       font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace;
-      transform: translateY(-8px); background: #f8fafc; padding: 0 3px;
+      line-height: 1; font-variant-numeric: tabular-nums;
     }
+    .time-label.first { top: 4px; }
+    .time-label.hour-top { top: 0; transform: translateY(-50%); background: #f8fafc; padding: 0 3px; }
+    .time-label.last-end { bottom: 2px; color: #94a3b8; }
     .day-col { position: relative; border-right: 1px solid var(--border); }
     .day-col:last-child { border-right: none; }
     .day-col.today { background: #f8fbff; }
@@ -120,16 +124,63 @@
       border-bottom: 1px solid #f1f5f9; cursor: pointer; text-align: left; padding: 0 8px;
       font-size: 11px; color: var(--accent);
     }
-    .slot-btn.hour { border-bottom-color: var(--border); }
+    .slot-btn.hour-end { border-bottom-color: #cbd5e1; }
     .slot-btn:hover { background: #eff6ff; }
+    .slot-btn:disabled { cursor: default; }
+    .slot-btn:disabled:hover { background: transparent; }
     .slot-btn span { opacity: 0; }
     .slot-btn:hover span { opacity: 1; }
+    .now-line {
+      position: absolute; left: 0; right: 0; z-index: 4; pointer-events: none;
+      display: flex; align-items: center;
+    }
+    .now-dot {
+      width: 7px; height: 7px; border-radius: 9999px; background: #e11d48;
+      margin-left: -3.5px; flex-shrink: 0;
+    }
+    .now-bar { height: 1.5px; width: 100%; background: #e11d48; }
     .res-block {
       position: absolute; left: 4px; right: 4px; border-radius: 6px; border: 1px solid;
       padding: 5px 8px; text-align: left; cursor: pointer; overflow: hidden; z-index: 2;
       display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px;
     }
-    .res-time { font-size: 10px; font-family: ui-monospace, monospace; font-weight: 600; }
+    .res-block.draggable { cursor: grab; }
+    .res-block.draggable:active { cursor: grabbing; }
+    .res-block.dragging { opacity: 0.35; }
+    .res-block.compact {
+      padding: 2px 8px; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .resize-handle {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
+      cursor: ns-resize; touch-action: none;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .res-block:hover .resize-handle { opacity: 1; }
+    .resize-bar { width: 24px; height: 2px; border-radius: 9999px; background: currentColor; opacity: 0.55; }
+    .drag-ghost {
+      position: absolute; left: 4px; right: 4px; z-index: 30; pointer-events: none;
+      border-radius: 6px; padding: 4px 8px; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: flex-start; gap: 2px;
+    }
+    .drag-ghost.create {
+      border: 2px dashed #2563eb; background: rgba(219, 234, 254, 0.92); color: #172554;
+    }
+    .drag-ghost.valid {
+      border: 2px solid #2563eb; background: rgba(239, 246, 255, 0.95); color: #172554;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+    .drag-ghost.conflict {
+      border: 2px solid #dc2626; background: rgba(254, 242, 242, 0.95); color: #7f1d1d;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+    .toast-banner {
+      margin-bottom: 12px; padding: 10px 14px; border-radius: 8px; border: 1px solid;
+      font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: space-between;
+    }
+    .toast-banner.success { background: #ecfdf5; border-color: #a7f3d0; color: #064e3b; }
+    .toast-banner.error { background: #fff1f2; border-color: #fecdd3; color: #881337; }
+    .res-time { font-size: 10px; font-family: ui-monospace, monospace; font-weight: 600; font-variant-numeric: tabular-nums; }
     .res-user { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .res-title { font-size: 11px; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .month-head {
@@ -181,6 +232,18 @@
     .type-switch button.active-exec { background: #e11d48; color: #fff; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .quick-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .quick-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+    .quick-range { font-family: ui-monospace, monospace; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .quick-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn-quick {
+      background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-quick:hover { background: #f8fafc; }
+    .btn-quick.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-quick:disabled { background: #f8fafc; color: #cbd5e1; border-color: #e2e8f0; cursor: not-allowed; }
     label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
     input, select, textarea {
       width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;
@@ -263,6 +326,7 @@
         </div>
       </div>
 
+      <div id="toast-banner" class="toast-banner success" style="display:none;"></div>
       <div id="calendar-root" class="card"></div>
     </div>
   </main>
@@ -299,6 +363,19 @@
             <div style="padding:8px 10px;background:#fff1f2;border:1px solid #fecdd3;border-radius:8px;color:#881337;font-size:13px;font-weight:700;">
               전일정 (08:00–20:00 전체 차단)
             </div>
+          </div>
+        </div>
+        <div id="quick-wrap" class="quick-wrap">
+          <div class="quick-head">
+            <span style="color:#475569;font-weight:600;">회의 시간 빠르게 선택</span>
+            <span id="quick-range" class="quick-range"></span>
+          </div>
+          <div class="quick-btns">
+            <button type="button" class="btn-quick" data-dur="30">+30분</button>
+            <button type="button" class="btn-quick" data-dur="60">+1시간</button>
+            <button type="button" class="btn-quick" data-dur="90">+1시간 30분</button>
+            <button type="button" class="btn-quick" data-dur="120">+2시간</button>
+            <button type="button" class="btn-quick" data-dur="180">+3시간</button>
           </div>
         </div>
         <div class="row-2">
@@ -475,6 +552,9 @@
     const btnSubmit = document.getElementById('btn-submit');
     const conflictAlert = document.getElementById('conflict-alert');
     const daySummary = document.getElementById('day-summary');
+    const quickWrap = document.getElementById('quick-wrap');
+    const quickRange = document.getElementById('quick-range');
+    const quickBtns = Array.from(document.querySelectorAll('.btn-quick'));
 
     async function doLogin() {
       const errBox = document.getElementById('auth-error');
@@ -571,10 +651,28 @@
       fEnd.value = String(safeEnd);
     }
 
+    function refreshQuickDurations() {
+      const show = !readOnlyModal && bookingType === 'meeting';
+      quickWrap.style.display = show ? 'flex' : 'none';
+      if (!show) return;
+      const start = Number(fStart.value);
+      const end = Number(fEnd.value);
+      quickRange.textContent = fmtMin(start) + ' → ' + fmtMin(end);
+      quickBtns.forEach(btn => {
+        const dur = Number(btn.dataset.dur);
+        const candidateEnd = start + dur;
+        const exceeds = candidateEnd > DAY_END;
+        btn.disabled = exceeds;
+        btn.classList.toggle('active', !exceeds && end === candidateEnd);
+      });
+    }
+
     function refreshModalValidation() {
       const dateKey = fDate.value;
       const start = bookingType === 'executive' ? DAY_START : Number(fStart.value);
       const end = bookingType === 'executive' ? DAY_END : Number(fEnd.value);
+      refreshQuickDurations();
+
       const dayBookings = reservations.filter(r => r.date === dateKey).sort((a, b) => a.startMinutes - b.startMinutes);
       daySummary.innerHTML = dayBookings.length === 0
         ? dateKey + ' 일정 현황: 아직 등록된 일정이 없습니다.'
@@ -625,7 +723,8 @@
       } else {
         fDate.value = opts.dateKey || fmtDate(new Date());
         const s = opts.startMinutes || 540;
-        populateTimeSelects(s, Math.min(s + 60, DAY_END));
+        const preferredEnd = opts.endMinutes ? Math.min(Math.max(opts.endMinutes, s + STEP), DAY_END) : Math.min(s + 60, DAY_END);
+        populateTimeSelects(s, preferredEnd);
         fUser.value = currentUser?.displayName || '';
         fDept.value = '';
         fTitle.value = '';
@@ -637,6 +736,228 @@
     }
 
     function closeModal() { backdrop.classList.remove('open'); }
+
+    const toastBanner = document.getElementById('toast-banner');
+    let toastTimer = null;
+    function showToast(msg, tone) {
+      toastBanner.textContent = msg;
+      toastBanner.className = 'toast-banner ' + (tone === 'error' ? 'error' : 'success');
+      toastBanner.style.display = 'flex';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastBanner.style.display = 'none'; }, 3400);
+    }
+
+    function fmtDuration(startMin, endMin) {
+      const diff = endMin - startMin;
+      const h = Math.floor(diff / 60);
+      const m = diff % 60;
+      if (h > 0 && m > 0) return h + '시간 ' + m + '분';
+      if (h > 0) return h + '시간';
+      return m + '분';
+    }
+
+    let dragSession = null;
+    let dragPreview = null;
+    let suppressClick = false;
+    let activeGhostEl = null;
+
+    function clearDragGhost() {
+      if (activeGhostEl && activeGhostEl.parentNode) activeGhostEl.parentNode.removeChild(activeGhostEl);
+      activeGhostEl = null;
+      root.querySelectorAll('.res-block.dragging').forEach(el => el.classList.remove('dragging'));
+    }
+
+    function paintDragGhost() {
+      clearDragGhost();
+      if (!dragPreview) return;
+      const col = root.querySelector('.day-col[data-date="' + dragPreview.dateKey + '"]');
+      if (!col) return;
+      if (dragSession && dragSession.mode !== 'create') {
+        const orig = root.querySelector('.res-block[data-res-id="' + dragSession.res.id + '"]');
+        if (orig) orig.classList.add('dragging');
+      }
+      const slotSpan = (dragPreview.endMinutes - dragPreview.startMinutes) / STEP;
+      const top = ((dragPreview.startMinutes - DAY_START) / STEP) * ROW_H + 1;
+      const height = Math.max(slotSpan * ROW_H - 2, ROW_H - 2);
+      const ghost = document.createElement('div');
+      ghost.className = 'drag-ghost ' + (dragPreview.mode === 'create' ? 'create' : (dragPreview.hasConflict ? 'conflict' : 'valid'));
+      ghost.style.top = top + 'px';
+      ghost.style.height = height + 'px';
+      const timeStr = fmtMin(dragPreview.startMinutes) + '–' + fmtMin(dragPreview.endMinutes) + ' · ' + fmtDuration(dragPreview.startMinutes, dragPreview.endMinutes);
+      let subStr = '';
+      if (dragPreview.mode === 'create' && slotSpan > 1) subStr = '놓아서 예약하기';
+      else if (dragPreview.mode !== 'create' && slotSpan > 1) {
+        subStr = dragPreview.hasConflict ? '이동 불가 (일정 겹침)' : escapeHtml(dragPreview.userName) + ' · ' + escapeHtml(dragPreview.title);
+      }
+      ghost.innerHTML = '<div class="res-time" style="font-weight:700;">' + timeStr + '</div>' +
+        (subStr ? '<div class="res-title" style="font-weight:600;">' + subStr + '</div>' : '');
+      col.appendChild(ghost);
+      activeGhostEl = ghost;
+    }
+
+    async function quickReschedule(res, nextDate, nextStart, nextEnd) {
+      if (!currentUser) return;
+      const slotIds = buildSlotIds(nextDate, nextStart, nextEnd);
+      const oldIds = res.slotIds || [];
+      const oldSet = new Set(oldIds);
+      const newSet = new Set(slotIds);
+      const removed = oldIds.filter(id => !newSet.has(id));
+      const added = slotIds.filter(id => !oldSet.has(id));
+      try {
+        if (added.length > 0) {
+          const checks = await Promise.all(added.map(id => getDoc(doc(db, 'slotLocks', id))));
+          if (checks.some(s => s.exists())) {
+            showToast('이미 다른 동료가 해당 시간대를 먼저 예약했습니다.', 'error');
+            return;
+          }
+        }
+        const batch = writeBatch(db);
+        removed.forEach(id => batch.delete(doc(db, 'slotLocks', id)));
+        added.forEach(id => {
+          const p = id.split('_')[1];
+          const slotMinutes = Number(p.slice(0, 2)) * 60 + Number(p.slice(2, 4));
+          batch.set(doc(db, 'slotLocks', id), {
+            roomId: ROOM_ID,
+            reservationId: res.id,
+            date: nextDate,
+            slotMinutes,
+            ownerId: res.ownerId || currentUser.uid,
+            createdAt: serverTimestamp(),
+          });
+        });
+        batch.update(doc(db, 'reservations', res.id), {
+          date: nextDate,
+          startMinutes: nextStart,
+          endMinutes: nextEnd,
+          slotIds,
+          updatedAt: serverTimestamp(),
+        });
+        await batch.commit();
+        const parts = nextDate.split('-');
+        showToast(Number(parts[1]) + '/' + Number(parts[2]) + ' ' + fmtMin(nextStart) + '–' + fmtMin(nextEnd) + '으로 변경되었습니다.');
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, 'reservations/' + res.id);
+      }
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragSession) return;
+      const dist = Math.hypot(e.clientX - dragSession.startX, e.clientY - dragSession.startY);
+      const threshold = dragSession.mode === 'resize' ? 3 : 5;
+      if (!dragSession.hasMoved) {
+        if (dist < threshold) return;
+        dragSession.hasMoved = true;
+        document.body.style.userSelect = 'none';
+      }
+      const totalSlots = (DAY_END - DAY_START) / STEP;
+      if (dragSession.mode === 'create') {
+        const col = root.querySelector('.day-col[data-date="' + dragSession.dateKey + '"]');
+        if (!col) return;
+        const rect = col.getBoundingClientRect();
+        const idx = Math.max(0, Math.min(totalSlots - 1, Math.floor((e.clientY - rect.top) / ROW_H)));
+        const hoverMin = DAY_START + idx * STEP;
+        const dayItems = reservations.filter(r => r.date === dragSession.dateKey);
+        let s = dragSession.anchorMin;
+        let en = dragSession.anchorMin + STEP;
+        if (hoverMin >= dragSession.anchorMin) {
+          en = hoverMin + STEP;
+          dayItems.forEach(r => {
+            if (r.endMinutes > dragSession.anchorMin && r.startMinutes < en && r.startMinutes >= dragSession.anchorMin) {
+              en = Math.min(en, r.startMinutes);
+            }
+          });
+          en = Math.max(s + STEP, en);
+        } else {
+          s = hoverMin;
+          dayItems.forEach(r => {
+            if (r.startMinutes < dragSession.anchorMin + STEP && r.endMinutes > s && r.endMinutes <= dragSession.anchorMin + STEP) {
+              s = Math.max(s, r.endMinutes);
+            }
+          });
+          s = Math.min(s, en - STEP);
+        }
+        dragPreview = { mode: 'create', dateKey: dragSession.dateKey, startMinutes: s, endMinutes: en };
+        paintDragGhost();
+        return;
+      }
+      if (dragSession.mode === 'move') {
+        const res = dragSession.res;
+        const cols = Array.from(root.querySelectorAll('.day-col'));
+        let targetDate = res.date;
+        for (const col of cols) {
+          const rect = col.getBoundingClientRect();
+          if (e.clientX >= rect.left && e.clientX <= rect.right) { targetDate = col.dataset.date; break; }
+        }
+        if (cols.length > 0) {
+          const firstRect = cols[0].getBoundingClientRect();
+          const lastRect = cols[cols.length - 1].getBoundingClientRect();
+          if (e.clientX < firstRect.left) targetDate = cols[0].dataset.date;
+          else if (e.clientX > lastRect.right) targetDate = cols[cols.length - 1].dataset.date;
+        }
+        const deltaSlots = Math.round((e.clientY - dragSession.startY) / ROW_H);
+        const dur = res.endMinutes - res.startMinutes;
+        const newStart = Math.max(DAY_START, Math.min(DAY_END - dur, res.startMinutes + deltaSlots * STEP));
+        const newEnd = newStart + dur;
+        const conflict = findConflict(targetDate, newStart, newEnd, res.id);
+        dragPreview = {
+          mode: 'move',
+          dateKey: targetDate,
+          startMinutes: newStart,
+          endMinutes: newEnd,
+          userName: res.userName,
+          title: res.title,
+          hasConflict: Boolean(conflict),
+        };
+        paintDragGhost();
+        return;
+      }
+      if (dragSession.mode === 'resize') {
+        const res = dragSession.res;
+        const deltaSlots = Math.round((e.clientY - dragSession.startY) / ROW_H);
+        const newEnd = Math.max(res.startMinutes + STEP, Math.min(DAY_END, res.endMinutes + deltaSlots * STEP));
+        const conflict = findConflict(res.date, res.startMinutes, newEnd, res.id);
+        dragPreview = {
+          mode: 'resize',
+          dateKey: res.date,
+          startMinutes: res.startMinutes,
+          endMinutes: newEnd,
+          userName: res.userName,
+          title: res.title,
+          hasConflict: Boolean(conflict),
+        };
+        paintDragGhost();
+      }
+    });
+
+    window.addEventListener('pointerup', async () => {
+      const session = dragSession;
+      const preview = dragPreview;
+      dragSession = null;
+      dragPreview = null;
+      document.body.style.userSelect = '';
+      clearDragGhost();
+      if (!session || !session.hasMoved || !preview) return;
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 60);
+      if (preview.mode === 'create') {
+        openModal({ dateKey: preview.dateKey, startMinutes: preview.startMinutes, endMinutes: preview.endMinutes });
+        return;
+      }
+      const res = session.res;
+      if (preview.dateKey === res.date && preview.startMinutes === res.startMinutes && preview.endMinutes === res.endMinutes) return;
+      if (preview.hasConflict) {
+        showToast('해당 시간대에 이미 다른 예약 또는 *본부장님 사용* 일정이 있어 변경할 수 없습니다.', 'error');
+        return;
+      }
+      await quickReschedule(res, preview.dateKey, preview.startMinutes, preview.endMinutes);
+    });
+
+    window.addEventListener('pointercancel', () => {
+      dragSession = null;
+      dragPreview = null;
+      document.body.style.userSelect = '';
+      clearDragGhost();
+    });
 
     function setViewMode(mode) {
       viewMode = mode;
@@ -665,42 +986,96 @@
           const cls = hasExec ? 'exec-day' : (k === todayKey ? 'today' : '');
           html += '<div class="tabular ' + cls + '">' + WEEKDAYS[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate() + (hasExec ? ' · 전일정' : '') + '</div>';
         });
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const showNow = nowMin >= DAY_START && nowMin <= DAY_END;
+        const nowTop = ((nowMin - DAY_START) / STEP) * ROW_H;
+
         html += '</div><div class="week-body"><div class="time-col">';
         for (let m = DAY_START; m < DAY_END; m += STEP) {
-          const isHour = m % 60 === 0;
-          html += '<div class="time-cell ' + (isHour ? 'hour' : '') + '">' + (isHour ? '<span class="time-label">' + fmtMin(m) + '</span>' : '') + '</div>';
+          const isHourEnd = m % 60 === 30;
+          const isHourStart = m % 60 === 0;
+          const isFirst = m === DAY_START;
+          const isLast = m === DAY_END - STEP;
+          let labelHtml = '';
+          if (isFirst) labelHtml = '<span class="time-label first">' + fmtMin(m) + '</span>';
+          else if (isHourStart) labelHtml = '<span class="time-label hour-top">' + fmtMin(m) + '</span>';
+          if (isLast) labelHtml += '<span class="time-label last-end">20:00</span>';
+          html += '<div class="time-cell ' + (isHourEnd ? 'hour-end' : '') + '">' + labelHtml + '</div>';
         }
         html += '</div>';
 
         days.forEach(d => {
           const k = fmtDate(d);
           const dayItems = reservations.filter(r => r.date === k);
-          html += '<div class="day-col ' + (k === todayKey ? 'today' : '') + '">';
+          html += '<div class="day-col ' + (k === todayKey ? 'today' : '') + '" data-date="' + k + '">';
           for (let m = DAY_START; m < DAY_END; m += STEP) {
-            const isHour = m % 60 === 0;
-            html += '<button type="button" class="slot-btn ' + (isHour ? 'hour' : '') + '" data-date="' + k + '" data-min="' + m + '"><span>+ ' + fmtMin(m) + '</span></button>';
+            const isHourEnd = m % 60 === 30;
+            const isOccupied = dayItems.some(r => m >= r.startMinutes && m < r.endMinutes);
+            html += '<button type="button" class="slot-btn ' + (isHourEnd ? 'hour-end' : '') + '"' +
+              (isOccupied ? ' disabled' : '') + ' data-date="' + k + '" data-min="' + m + '">' +
+              (isOccupied ? '' : '<span>+ ' + fmtMin(m) + '</span>') + '</button>';
+          }
+          if (k === todayKey && showNow) {
+            html += '<div class="now-line" style="top:' + nowTop + 'px;"><div class="now-dot"></div><div class="now-bar"></div></div>';
           }
           dayItems.forEach(r => {
-            const top = ((r.startMinutes - DAY_START) / STEP) * ROW_H + 2;
-            const height = Math.max(((r.endMinutes - r.startMinutes) / STEP) * ROW_H - 4, ROW_H - 4);
+            const slotSpan = (r.endMinutes - r.startMinutes) / STEP;
+            const top = ((r.startMinutes - DAY_START) / STEP) * ROW_H + 1;
+            const height = Math.max(slotSpan * ROW_H - 2, ROW_H - 2);
             const isExec = r.bookingType === 'executive';
-            html += '<button type="button" class="res-block c-' + (r.colorKey || 'blue') + '" data-res-id="' + r.id + '" style="top:' + top + 'px;height:' + height + 'px;">' +
-              '<div class="res-time">' + (isExec ? '전일정 (08:00–20:00)' : fmtMin(r.startMinutes) + '–' + fmtMin(r.endMinutes)) + '</div>' +
-              '<div class="res-user">' + (isExec ? escapeHtml(r.title) : escapeHtml(r.userName)) + '</div>' +
-              '<div class="res-title">' + (isExec ? '등록: ' + escapeHtml(r.userName) : escapeHtml(r.title)) + '</div>' +
-              '</button>';
+            const canDrag = !isExec && currentUser && (r.ownerId === currentUser.uid || currentUser.email === ADMIN_EMAIL);
+            const isCompact = !isExec && slotSpan === 1;
+            const handleHtml = canDrag ? '<div class="resize-handle" title="아래로 드래그하여 시간 길이 조절"><span class="resize-bar"></span></div>' : '';
+            if (isCompact) {
+              html += '<button type="button" class="res-block compact ' + (canDrag ? 'draggable ' : '') + 'c-' + (r.colorKey || 'blue') + '" data-res-id="' + r.id + '" style="top:' + top + 'px;height:' + height + 'px;">' +
+                '<span class="res-user" style="font-size:11px;">' + escapeHtml(r.userName) + ' · ' + escapeHtml(r.title) + '</span>' +
+                '<span class="res-time" style="flex-shrink:0;">' + fmtMin(r.startMinutes) + '</span>' +
+                handleHtml + '</button>';
+            } else {
+              html += '<button type="button" class="res-block ' + (canDrag ? 'draggable ' : '') + 'c-' + (r.colorKey || 'blue') + '" data-res-id="' + r.id + '" style="top:' + top + 'px;height:' + height + 'px;">' +
+                '<div class="res-time">' + (isExec ? '전일정 (08:00–20:00)' : fmtMin(r.startMinutes) + '–' + fmtMin(r.endMinutes)) + '</div>' +
+                '<div class="res-user">' + (isExec ? escapeHtml(r.title) : escapeHtml(r.userName)) + '</div>' +
+                '<div class="res-title">' + (isExec ? '등록: ' + escapeHtml(r.userName) : escapeHtml(r.title)) + '</div>' +
+                handleHtml + '</button>';
+            }
           });
           html += '</div>';
         });
         html += '</div></div></div>';
         root.innerHTML = html;
 
-        root.querySelectorAll('.slot-btn').forEach(btn => {
-          btn.addEventListener('click', () => openModal({ dateKey: btn.dataset.date, startMinutes: Number(btn.dataset.min) }));
+        root.querySelectorAll('.slot-btn:not(:disabled)').forEach(btn => {
+          btn.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 || e.pointerType === 'touch') return;
+            dragSession = { mode: 'create', dateKey: btn.dataset.date, anchorMin: Number(btn.dataset.min), startX: e.clientX, startY: e.clientY, hasMoved: false };
+          });
+          btn.addEventListener('click', () => {
+            if (suppressClick) return;
+            openModal({ dateKey: btn.dataset.date, startMinutes: Number(btn.dataset.min) });
+          });
         });
         root.querySelectorAll('.res-block').forEach(btn => {
+          const found = reservations.find(x => x.id === btn.dataset.resId);
+          if (btn.classList.contains('draggable') && found) {
+            btn.addEventListener('pointerdown', (e) => {
+              if (e.button !== 0 || e.pointerType === 'touch') return;
+              if (e.target.closest('.resize-handle')) return;
+              dragSession = { mode: 'move', res: found, startX: e.clientX, startY: e.clientY, hasMoved: false };
+            });
+            const handle = btn.querySelector('.resize-handle');
+            if (handle) {
+              handle.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0 && e.pointerType === 'mouse') return;
+                e.stopPropagation();
+                e.preventDefault();
+                dragSession = { mode: 'resize', res: found, startX: e.clientX, startY: e.clientY, hasMoved: false };
+              });
+              handle.addEventListener('click', (e) => e.stopPropagation());
+            }
+          }
           btn.addEventListener('click', () => {
-            const found = reservations.find(x => x.id === btn.dataset.resId);
+            if (suppressClick) return;
             if (found) openModal({ reservation: found });
           });
         });
@@ -765,6 +1140,16 @@
     fDate.addEventListener('change', refreshModalValidation);
     fStart.addEventListener('change', () => { updateEndOptions(Number(fStart.value), Number(fEnd.value)); refreshModalValidation(); });
     fEnd.addEventListener('change', refreshModalValidation);
+    quickBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const start = Number(fStart.value);
+        const candidateEnd = start + Number(btn.dataset.dur);
+        if (candidateEnd <= DAY_END) {
+          fEnd.value = String(candidateEnd);
+          refreshModalValidation();
+        }
+      });
+    });
 
     btnDelete.addEventListener('click', async () => {
       if (!editingItem || !currentUser) return;
@@ -868,7 +1253,7 @@
                 reservationId: editingItem.id,
                 date: dateKey,
                 slotMinutes,
-                ownerId: currentUser.uid,
+                ownerId: editingItem.ownerId || currentUser.uid,
                 createdAt: serverTimestamp(),
               });
             });
